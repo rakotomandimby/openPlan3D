@@ -14,7 +14,11 @@ There is no authentication. Sync is opt-in per project and the server-generated
 project ID is used on both client and server to recognize which saved data
 belongs to which plan. Project IDs identify storage; they do not identify or
 authorize users. Existing libraries stay local until someone chooses **Publish to
-server**. A client can open a shared project link to create or reopen its local
+server**. That choice is project-wide: once a project is published and bound to
+the server, any other client that opens or connects to that project is
+automatically opted into server syncing. A connecting client must not remain in
+a local-only mode for that shared project merely because it did not initiate the
+publish. A client can open a shared project link to create or reopen its local
 replica. The first release targets small teams, with changes visible a few
 seconds after a committed edit under normal conditions. Live cursors, comments,
 public Internet links, native-app sync and automatic merging of overlapping
@@ -102,12 +106,14 @@ browser's [project validator](../src/lib/utils/projectValidation.ts).
 2. **Check for changes.** Poll the lightweight head endpoint for an open shared
    plan (initially every two seconds in a visible tab, with jitter and backoff).
    Refresh on reconnect and focus, and on opening a shared plan via the
-   [project-opening flow](../src/lib/services/projectOpening.ts). Use the bound
-   project ID for every head, snapshot and write request. Fetch full snapshots
-   only when needed. Validate incoming data before storing it. Never apply a
-   remote update mid-gesture or overwrite newer unsaved edits. Persist accepted
-   remote revisions and local replica updates atomically and mark their source
-   so they do not get uploaded back as fresh edits.
+   [project-opening flow](../src/lib/services/projectOpening.ts). Opening or
+   reconnecting to a server-bound project establishes sync automatically,
+   without a separate opt-in on that client. Use the bound project ID for every
+   head, snapshot and write request. Fetch full snapshots only when needed.
+   Validate incoming data before storing it. Never apply a remote update
+   mid-gesture or overwrite newer unsaved edits. Persist accepted remote
+   revisions and local replica updates atomically and mark their source so they
+   do not get uploaded back as fresh edits.
 3. **Reconcile from a saved base.** Compare the last common accepted snapshot,
    the latest local draft and the new server snapshot. First ship a safe pilot
    that detects divergent edits and offers recovery without merging. Then merge
@@ -146,10 +152,10 @@ version-history snapshot as a separate copy of a shared project in v1.
 2. **Opt-in sync pilot:** Wire IndexedDB, the publish/open flow and the sync
    indicators. With two independent Playwright browser contexts, verify that a
    second browser can open the same project ID and see subsequent saves without
-   reloading, while another project ID remains isolated. Test offline
-   edit/reload/reconnect, focus and tab coordination, quota failures, loss of a
-   response after commit, and local saves without any sync server. Confirm
-   package exports retain attachment bytes and unknown fields.
+   reloading or a second opt-in, while another project ID remains isolated.
+   Test offline edit/reload/reconnect, focus and tab coordination, quota
+   failures, loss of a response after commit, and local saves without any sync
+   server. Confirm package exports retain attachment bytes and unknown fields.
 3. **Concurrent collaboration rollout:** Verify simultaneous independent edits
    converge in both browsers and in a third, fresh replica. Verify same-wall and
    delete-versus-edit conflicts preserve both versions through reload. Exercise
